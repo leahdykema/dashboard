@@ -72,8 +72,6 @@
     }
 
     @media (hover: hover) {
-
-
         button:hover,
         button:focus {
             background-color: #00a;
@@ -134,15 +132,22 @@ select {
 #email,
 #password,
 #client,
+#manual-client,
 #task,
+#manual-task,
 #new-email,
 #current-password,
 #sign-up-btn,
 #login-btn,
 #logout-btn,
 #start-btn,
+#manual-start,
 #stop-btn,
+#manual-stop,
+#manual-log-btn,
 #back-btn,
+#timer-btn,
+#manual-timer-btn,
 #logs-btn,
 #account-btn,
 #update-email-btn,

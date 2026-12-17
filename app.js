@@ -40,8 +40,11 @@ const db = getFirestore(app);
 // DOM Elements
 const authInfo = document.getElementById("auth-info");
 const loginView = document.getElementById("login-view");
+const mainView = document.getElementById("main-menu");
 const timerView = document.getElementById("timer-view");
+const manualTimerView = document.getElementById("manual-timer-view");
 const logsView = document.getElementById("logs-view");
+const accountView = document.getElementById("account-view");
 const dashboardView = document.getElementById("dashboard-view");
 const emailInput = document.getElementById("email");
 const passwordInput = document.getElementById("password");
@@ -51,11 +54,19 @@ const signupBtn = document.getElementById("sign-up-btn");
 const logoutBtn = document.getElementById("logout-btn");
 const forgotBtn = document.getElementById("forgot-btn");
 const startBtn = document.getElementById("start-btn");
+const manualStart = document.getElementById("manual-start");
 const stopBtn = document.getElementById("stop-btn");
+const manualLogBtn = document.getElementById("manual-log-btn");
+const manualStop = document.getElementById("manual-stop");
+const timerBtn = document.getElementById("timer-btn");
+const manualTimerBtn = document.getElementById("manual-timer-btn");
 const logsBtn = document.getElementById("logs-btn");
+const accountBtn = document.getElementById("account-btn");
 const backBtn = document.getElementById("back-btn");
 const clientInput = document.getElementById("client");
+const manualClientInput = document.getElementById("manual-client");
 const taskInput = document.getElementById("task");
+const manualTaskInput = document.getElementById("manual-task");
 const logsList = document.getElementById("logs-list");
 const clientSelect = document.getElementById("client-select");
 const taskSelect = document.getElementById("task-select");
@@ -68,14 +79,11 @@ const pdfStartDateInput = document.getElementById("start-date");
 const pdfEndDateInput = document.getElementById("end-date");
 const pdfRateTypeSelect = document.getElementById("rate");
 const pdfRateAmountInput = document.getElementById("amount");
-const accountView = document.getElementById("account-view");
-const accountBtn = document.getElementById("account-btn");
 const accountEmailText = document.getElementById("account-email");
 const newEmailInput = document.getElementById("new-email");
 const currentPasswordInput = document.getElementById("current-password");
 const updateEmailBtn = document.getElementById("update-email-btn");
 const accountMsg = document.getElementById("account-msg");
-
 
 let startTime = null;
 let cachedClientsData = {};
@@ -268,9 +276,85 @@ stopBtn.addEventListener("click", async () => {
     }
 });
 
-logsBtn.addEventListener("click", async () => {
+// Save Manual Time Range (#manual-timer-view only)
+manualLogBtn.addEventListener("click", async () => {
+    const startVal = manualStart?.value;
+    const stopVal = manualStop?.value;
+    if (!startVal || !stopVal) {
+        alert("Please choose both a start time and an end time.");
+        return;
+    }
+    const user = auth.currentUser;
+    if (!user) {
+        alert("You must be signed in to save a log.");
+        return;
+    }
+    const startDateObj = new Date(startVal);
+    const endDateObj = new Date(stopVal);
+    if (isNaN(startDateObj.getTime()) || isNaN(endDateObj.getTime())) {
+        alert("Invalid date or time selected.");
+        return;
+    }
+    if (endDateObj <= startDateObj) {
+        alert("End time must be after start time.");
+        return;
+    }
+    const durationMinutes = Math.round((endDateObj - startDateObj) / 60000);
+    const client = manualClientInput?.value.trim() || "Client";
+    const task = manualTaskInput?.value.trim() || "Consulting Work";
+    const logId = startDateObj.toISOString().replace(/[:.]/g, "-");
+    try {
+        manualLogBtn.disabled = true;
+        await setDoc(doc(db, "users", user.uid, "clients", client), {}, { merge: true });
+        const taskRef = doc(db, "users", user.uid, "clients", client, "task", task);
+        await setDoc(taskRef, {
+            clientName: client,
+            taskName: task,
+            lastUpdated: serverTimestamp(),
+            entries: arrayUnion({
+                id: logId,
+                startTime: startDateObj,
+                endTime: endDateObj,
+                durationMinutes: durationMinutes
+            })
+        }, { merge: true });
+        if (manualClientInput) manualClientInput.value = "";
+        if (manualTaskInput) manualTaskInput.value = "";
+        if (manualStart) manualStart.value = "";
+        if (manualStop) manualStop.value = "";
+        alert(`Saved! Logged ${durationMinutes} minutes for ${client} (${task}).`);
+    } catch (error) {
+        console.error("Error saving manual log:", error);
+        alert("Failed to save manual log: " + error.message);
+    } finally {
+        manualLogBtn.disabled = false;
+    }
+});
+
+timerBtn.addEventListener("click", async () => {
+    mainView.classList.add("hidden");
+    timerView.classList.remove("hidden");
+    manualTimerView.classList.add("hidden");
+    logsView.classList.add("hidden");
+    accountView.classList.add("hidden");
+    backBtn.classList.remove("hidden");
+});
+
+manualTimerBtn.addEventListener("click", async () => {
+    mainView.classList.add("hidden");
     timerView.classList.add("hidden");
+    manualTimerView.classList.remove("hidden");
+    logsView.classList.add("hidden");
+    accountView.classList.add("hidden");
+    backBtn.classList.remove("hidden");
+});
+
+logsBtn.addEventListener("click", async () => {
+    mainView.classList.add("hidden");
+    timerView.classList.add("hidden");
+    manualTimerView.classList.add("hidden");
     logsView.classList.remove("hidden");
+    accountView.classList.add("hidden");
     backBtn.classList.remove("hidden");
     await fetchAndPopulateClients();
 });
@@ -281,16 +365,21 @@ accountBtn.addEventListener("click", () => {
     newEmailInput.value = "";
     currentPasswordInput.value = "";
     showAccountMsg("", true);
+    mainView.classList.add("hidden");
     timerView.classList.add("hidden");
+    manualTimerView.classList.add("hidden");
+    logsView.classList.add("hidden");
     accountView.classList.remove("hidden");
     backBtn.classList.remove("hidden");
 });
 
 backBtn.addEventListener("click", () => {
+    mainView.classList.remove("hidden");
     logsView.classList.add("hidden");
     accountView.classList.add("hidden");
+    timerView.classList.add("hidden");
+    manualTimerView.classList.add("hidden");
     backBtn.classList.add("hidden");
-    timerView.classList.remove("hidden");
 });
 
 if (exportPdfSetupBtn) {
