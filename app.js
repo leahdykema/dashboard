@@ -437,7 +437,7 @@ if (generatePdfBtn) {
         let pricingSummaryText = "";
         if (rateType === "set") {
             grandTotal = rateAmount;
-            pricingSummaryText = `Set Rate: $${rateAmount.toFixed(2)}`;
+            pricingSummaryText = `Set Rate: $${rateAmount.toFixed(2)} | Total Time: ${timeText}`;
         } else {
             grandTotal = totalHours * rateAmount;
             pricingSummaryText = `Hourly Rate: $${rateAmount.toFixed(2)}/hr | Total Time: ${timeText}`;
@@ -633,7 +633,6 @@ if (taskSelect) {
             <table border="1" cellpadding="8" cellspacing="0" style="width: 100%; border-collapse: collapse; margin-top: 10px;">
                 <thead>
                     <tr>
-                        <th>Log ID</th>
                         <th>Duration</th>
                         <th>Start Time</th>
                         <th>End Time</th>
@@ -646,7 +645,6 @@ if (taskSelect) {
             const end = entry.endTime?.seconds ? new Date(entry.endTime.seconds * 1000) : new Date(entry.endTime);
             tableHtml += `
                 <tr>
-                    <td>${entry.id}</td>
                     <td><strong>${entry.durationMinutes} mins</strong></td>
                     <td>${start.toLocaleString()}</td>
                     <td>${end.toLocaleString()}</td>
