@@ -79,6 +79,8 @@ const pdfStartDateInput = document.getElementById("start-date");
 const pdfEndDateInput = document.getElementById("end-date");
 const pdfRateTypeSelect = document.getElementById("rate");
 const pdfRateAmountInput = document.getElementById("amount");
+const pdfDiscountTitleInput = document.getElementById("discount-title");
+const pdfDiscountInput = document.getElementById("discount");
 const accountEmailText = document.getElementById("account-email");
 const newEmailInput = document.getElementById("new-email");
 const currentPasswordInput = document.getElementById("current-password");
@@ -355,6 +357,7 @@ logsBtn.addEventListener("click", async () => {
     manualTimerView.classList.add("hidden");
     logsView.classList.remove("hidden");
     accountView.classList.add("hidden");
+    exportPdfSetupBtn.classList.add("hidden");
     backBtn.classList.remove("hidden");
     await fetchAndPopulateClients();
 });
@@ -415,6 +418,9 @@ if (generatePdfBtn) {
             alert("Please enter a rate amount.");
             return;
         }
+        const discountTitle = pdfDiscountTitleInput?.value.trim() || "Discount";
+        const discountRaw = parseFloat(pdfDiscountInput?.value);
+        const discountAmount = !isNaN(discountRaw) ? Math.abs(discountRaw) : 0;
         const taskData = cachedClientsData[selectedClient]?.[selectedTask];
         const entries = taskData?.entries || [];
         if (entries.length === 0) {
@@ -432,16 +438,17 @@ if (generatePdfBtn) {
         });
         const totalHours = totalMinutes / 60;
         const timeText = `${Math.floor(totalMinutes / 60)} hr ${totalMinutes % 60} min`;
-
-        let grandTotal = 0;
+        let subtotal = 0;
         let pricingSummaryText = "";
         if (rateType === "set") {
-            grandTotal = rateAmount;
+            subtotal = rateAmount;
             pricingSummaryText = `Set Rate: $${rateAmount.toFixed(2)} | Total Time: ${timeText}`;
         } else {
-            grandTotal = totalHours * rateAmount;
+            subtotal = totalHours * rateAmount;
             pricingSummaryText = `Hourly Rate: $${rateAmount.toFixed(2)}/hr | Total Time: ${timeText}`;
         }
+        const grandTotal = Math.max(0, subtotal - discountAmount);
+
         const clean = (s) => String(s).replace(/[\u202f\u00a0]/g, " ");
         const fmt = (v) => {
             const d = v?.seconds ? new Date(v.seconds * 1000) : new Date(v);
@@ -511,16 +518,23 @@ if (generatePdfBtn) {
             pdf.line(margin, y + 7, pageW - margin, y + 7);
             y += rowH;
         });
-        if (y > pageH - margin - 40) {
+        if (y > pageH - margin - 60) {
             pdf.addPage();
             y = margin;
         }
         y += 14;
         pdf.setFont("helvetica", "bold");
+        if (discountAmount > 0) {
+            pdf.setFontSize(12);
+            pdf.text(`${clean(discountTitle)}: -$${discountAmount.toFixed(2)}`, pageW - margin, y, { align: "right" });
+            y += 20;
+        }
         pdf.setFontSize(14);
         pdf.text(`Total: $${grandTotal.toFixed(2)}`, pageW - margin, y, { align: "right" });
         pdf.save(`${selectedClient}_${selectedTask}_Report.pdf`.replace(/\s+/g, "_"));
-        // Close the export panel and bring the buttons back
+        // Reset discount inputs, close the export panel, and bring the buttons back
+        if (pdfDiscountTitleInput) pdfDiscountTitleInput.value = "";
+        if (pdfDiscountInput) pdfDiscountInput.value = "";
         if (pdfConfigPanel) pdfConfigPanel.classList.add("hidden");
         exportPdfSetupBtn.classList.remove("hidden");
         backBtn.classList.remove("hidden");

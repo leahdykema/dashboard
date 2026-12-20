@@ -37,7 +37,7 @@
                 <button type="submit" id="login-btn">Log In</button>
                 <button type="button" id="sign-up-btn">Sign Up</button>
             </div>
-            <p style="text-align: center; opacity: 70%;"><a href="privacy.html">Privacy Policy</a> <a href="updates.html">Version 3&#46;1&#46;0</a></p>
+            <p style="text-align: center; opacity: 70%;"><a href="privacy.html">Privacy Policy</a> <a href="updates.html">Version 3&#46;2&#46;0</a></p>
         </form>
         <div id="dashboard-view" style="display: none;">
             <header>
@@ -98,7 +98,11 @@
                                 <option value="set">Set Rate</option>
                             </select>
                             <label for="amount">Amount:</label>
-                            <input type="number" id="amount" required>
+                            <input type="number" id="amount" placeholder="$12" required>
+                            <label for="discount-title">Discount Type</label>
+                            <input type="text" id="discount-title" placeholder="Friends & Family">
+                            <label for="discount">Discount</label>
+                            <input type="number" id="discount" placeholder="$0.00">
                         </div>
                         <button id="generate-pdf-btn">Generate PDF</button>
                         <button id="cancel-export-btn">Cancel</button>
@@ -109,7 +113,7 @@
                 <section id="account-view" class="hidden">
                     <h2>Account</h2>
                     <h3 style="text-align: center;">Current email&#58; <strong id="account-email"></strong></h3>
-                    <p style="text-align: center; opacity: 70%;"><a href="updates.html">Version 3&#46;1&#46;0</a></p>
+                    <p style="text-align: center; opacity: 70%;"><a href="privacy.html">Privacy Policy</a> <a href="updates.html">Version 3&#46;2&#46;0</a></p>
                     <input type="email" id="new-email" placeholder="New email" autocomplete="email">
                     <input type="password" id="current-password" placeholder="Current password" autocomplete="current-password">
                     <p id="account-msg" style="text-align: center;"></p>
