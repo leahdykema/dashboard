@@ -71,6 +71,10 @@ const logsList = document.getElementById("logs-list");
 const clientSelect = document.getElementById("client-select");
 const taskSelect = document.getElementById("task-select");
 const logsDisplayContainer = document.getElementById("logs-display-container");
+const timerClientOptions = document.getElementById("timer-client-options");
+const manualClientOptions = document.getElementById("manual-client-options");
+const timerTaskOptions = document.getElementById("timer-task-options");
+const manualTaskOptions = document.getElementById("manual-task-options");
 const exportPdfSetupBtn = document.getElementById("export-btn");
 const pdfConfigPanel = document.getElementById("config-pdf");
 const generatePdfBtn = document.getElementById("generate-pdf-btn");
@@ -89,6 +93,7 @@ const accountMsg = document.getElementById("account-msg");
 
 let startTime = null;
 let cachedClientsData = {};
+let syncVersion = 0;
 
 stopBtn.style.opacity = "0.5";
 
@@ -121,6 +126,7 @@ onAuthStateChanged(auth, (user) => {
         } else {
             stopBtn.classList.add("hidden");
         }
+        syncClientTaskSuggestions();
     } else {
         if (loginView) loginView.style.display = "block";
         if (dashboardView) dashboardView.style.display = "none";
@@ -271,6 +277,7 @@ stopBtn.addEventListener("click", async () => {
         taskInput.value = "";
         alert(`Saved! Logged ${durationMinutes} minutes for ${client} (${task}).`);
         stopBtn.classList.add("hidden");
+        syncClientTaskSuggestions();
     } catch (error) {
         console.error("Error saving log:", error);
         alert("Failed to save log to database: " + error.message);
@@ -278,7 +285,6 @@ stopBtn.addEventListener("click", async () => {
     }
 });
 
-// Save Manual Time Range (#manual-timer-view only)
 manualLogBtn.addEventListener("click", async () => {
     const startVal = manualStart?.value;
     const stopVal = manualStop?.value;
@@ -325,6 +331,7 @@ manualLogBtn.addEventListener("click", async () => {
         if (manualStart) manualStart.value = "";
         if (manualStop) manualStop.value = "";
         alert(`Saved! Logged ${durationMinutes} minutes for ${client} (${task}).`);
+        syncClientTaskSuggestions();
     } catch (error) {
         console.error("Error saving manual log:", error);
         alert("Failed to save manual log: " + error.message);
@@ -340,6 +347,7 @@ timerBtn.addEventListener("click", async () => {
     logsView.classList.add("hidden");
     accountView.classList.add("hidden");
     backBtn.classList.remove("hidden");
+    syncClientTaskSuggestions();
 });
 
 manualTimerBtn.addEventListener("click", async () => {
@@ -349,6 +357,7 @@ manualTimerBtn.addEventListener("click", async () => {
     logsView.classList.add("hidden");
     accountView.classList.add("hidden");
     backBtn.classList.remove("hidden");
+    syncClientTaskSuggestions();
 });
 
 logsBtn.addEventListener("click", async () => {
@@ -669,6 +678,87 @@ if (taskSelect) {
         logsDisplayContainer.innerHTML = tableHtml;
     });
 }
+
+async function syncClientTaskSuggestions() {
+    const currentVersion = ++syncVersion;
+    const user = auth.currentUser;
+    if (!user) {
+        cachedClientsData = {};
+        refreshClientSuggestions();
+        return;
+    }
+    const nextCache = {};
+    try {
+        const clientsSnap = await getDocs(collection(db, "users", user.uid, "clients"));
+        for (const clientDoc of clientsSnap.docs) {
+            const clientName = clientDoc.id;
+            const tasksSnap = await getDocs(
+                collection(db, "users", user.uid, "clients", clientName, "task")
+            );
+            nextCache[clientName] = nextCache[clientName] || {};
+            tasksSnap.forEach((taskDoc) => {
+                nextCache[clientName][taskDoc.id] = taskDoc.data();
+            });
+        }
+    } catch (error) {
+        console.error("Error loading client/task suggestions:", error);
+        return;
+    }
+    if (currentVersion !== syncVersion) return;
+    cachedClientsData = nextCache;
+    refreshClientSuggestions();
+    refreshTaskSuggestions(clientInput?.value, timerTaskOptions);
+    refreshTaskSuggestions(manualClientInput?.value, manualTaskOptions);
+}
+
+function fillDatalist(datalistEl, values) {
+    if (!datalistEl) return;
+    datalistEl.innerHTML = "";
+    values.forEach((val) => {
+        const option = document.createElement("option");
+        option.value = val;
+        datalistEl.appendChild(option);
+    });
+}
+
+function refreshClientSuggestions() {
+    const clients = Object.keys(cachedClientsData).sort((a, b) => a.localeCompare(b));
+    fillDatalist(timerClientOptions, clients);
+    fillDatalist(manualClientOptions, clients);
+}
+
+function findClientCacheKey(clientName) {
+    const target = (clientName || "").trim().toLowerCase();
+    if (!target) return null;
+    return Object.keys(cachedClientsData).find(
+        (key) => key.trim().toLowerCase() === target
+    ) || null;
+}
+
+function refreshTaskSuggestions(clientName, taskDatalistEl) {
+    const matchedKey = findClientCacheKey(clientName);
+    const tasks = matchedKey
+        ? Object.keys(cachedClientsData[matchedKey]).sort((a, b) => a.localeCompare(b))
+        : [];
+    fillDatalist(taskDatalistEl, tasks);
+}
+
+function bindClientTaskPair(clientEl, taskEl, taskListEl) {
+    if (!clientEl || !taskListEl) return;
+    const syncTasks = () => {
+        refreshTaskSuggestions(clientEl.value, taskListEl);
+    };
+    clientEl.addEventListener("input", syncTasks);
+    clientEl.addEventListener("change", syncTasks);
+    clientEl.addEventListener("blur", syncTasks);
+    if (taskEl) {
+        taskEl.addEventListener("focus", syncTasks);
+        taskEl.addEventListener("pointerdown", syncTasks);
+    }
+}
+
+bindClientTaskPair(clientInput, taskInput, timerTaskOptions);
+bindClientTaskPair(manualClientInput, manualTaskInput, manualTaskOptions);
 
 // ----- Account Management -----
 // Change Account Email
