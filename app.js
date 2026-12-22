@@ -1,3 +1,7 @@
+const APP_VERSION = "3.3.1";
+window.APP_VERSION = APP_VERSION;
+document.querySelectorAll("[data-app-version]").forEach((el) => { el.textContent = APP_VERSION; });
+
 // Import Firebase SDKs directly from CDN
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
 import {
@@ -75,6 +79,10 @@ const timerClientOptions = document.getElementById("timer-client-options");
 const manualClientOptions = document.getElementById("manual-client-options");
 const timerTaskOptions = document.getElementById("timer-task-options");
 const manualTaskOptions = document.getElementById("manual-task-options");
+const timerClientSuggestions = document.getElementById("timer-client-suggestions");
+const timerTaskSuggestions = document.getElementById("timer-task-suggestions");
+const manualClientSuggestions = document.getElementById("manual-client-suggestions");
+const manualTaskSuggestions = document.getElementById("manual-task-suggestions");
 const exportPdfSetupBtn = document.getElementById("export-btn");
 const pdfConfigPanel = document.getElementById("config-pdf");
 const generatePdfBtn = document.getElementById("generate-pdf-btn");
@@ -624,6 +632,7 @@ clientSelect.addEventListener("change", (e) => {
     });
     taskSelect.disabled = false;
 });
+
 // Handle Task Dropdown Selection & Render Entry Cards
 if (taskSelect) {
     taskSelect.addEventListener("change", (e) => {
@@ -684,7 +693,7 @@ async function syncClientTaskSuggestions() {
     const user = auth.currentUser;
     if (!user) {
         cachedClientsData = {};
-        refreshClientSuggestions();
+        refreshAllSuggestionLists();
         return;
     }
     const nextCache = {};
@@ -706,25 +715,7 @@ async function syncClientTaskSuggestions() {
     }
     if (currentVersion !== syncVersion) return;
     cachedClientsData = nextCache;
-    refreshClientSuggestions();
-    refreshTaskSuggestions(clientInput?.value, timerTaskOptions);
-    refreshTaskSuggestions(manualClientInput?.value, manualTaskOptions);
-}
-
-function fillDatalist(datalistEl, values) {
-    if (!datalistEl) return;
-    datalistEl.innerHTML = "";
-    values.forEach((val) => {
-        const option = document.createElement("option");
-        option.value = val;
-        datalistEl.appendChild(option);
-    });
-}
-
-function refreshClientSuggestions() {
-    const clients = Object.keys(cachedClientsData).sort((a, b) => a.localeCompare(b));
-    fillDatalist(timerClientOptions, clients);
-    fillDatalist(manualClientOptions, clients);
+    refreshAllSuggestionLists();
 }
 
 function findClientCacheKey(clientName) {
@@ -735,30 +726,117 @@ function findClientCacheKey(clientName) {
     ) || null;
 }
 
-function refreshTaskSuggestions(clientName, taskDatalistEl) {
-    const matchedKey = findClientCacheKey(clientName);
-    const tasks = matchedKey
-        ? Object.keys(cachedClientsData[matchedKey]).sort((a, b) => a.localeCompare(b))
-        : [];
-    fillDatalist(taskDatalistEl, tasks);
+function getClientSuggestions(query = "") {
+    const q = query.trim().toLowerCase();
+    const clients = Object.keys(cachedClientsData).sort((a, b) => a.localeCompare(b));
+    return q ? clients.filter((c) => c.toLowerCase().includes(q)) : clients;
 }
 
-function bindClientTaskPair(clientEl, taskEl, taskListEl) {
-    if (!clientEl || !taskListEl) return;
-    const syncTasks = () => {
-        refreshTaskSuggestions(clientEl.value, taskListEl);
-    };
-    clientEl.addEventListener("input", syncTasks);
-    clientEl.addEventListener("change", syncTasks);
-    clientEl.addEventListener("blur", syncTasks);
-    if (taskEl) {
-        taskEl.addEventListener("focus", syncTasks);
-        taskEl.addEventListener("pointerdown", syncTasks);
+function getTaskSuggestions(clientName, query = "") {
+    const matchedKey = findClientCacheKey(clientName);
+    if (!matchedKey) return [];
+    const q = query.trim().toLowerCase();
+    const tasks = Object.keys(cachedClientsData[matchedKey]).sort((a, b) => a.localeCompare(b));
+    return q ? tasks.filter((t) => t.toLowerCase().includes(q)) : tasks;
+}
+
+function renderSuggestionList(listEl, items, onSelect) {
+    if (!listEl) return;
+    listEl.innerHTML = "";
+    if (!items.length) {
+        listEl.classList.add("hidden");
+        return;
+    }
+    items.forEach((value) => {
+        const li = document.createElement("li");
+        li.className = "suggestion-item";
+        li.setAttribute("role", "option");
+        li.textContent = value;
+        li.addEventListener("pointerdown", (e) => {
+            e.preventDefault();
+            onSelect(value);
+            listEl.classList.add("hidden");
+        });
+        listEl.appendChild(li);
+    });
+    listEl.classList.remove("hidden");
+}
+
+function applyClientSelection(clientVal, clientEl, taskEl, taskListEl) {
+    if (clientEl) clientEl.value = clientVal;
+    if (taskEl) taskEl.value = "";
+    if (taskListEl) taskListEl.classList.add("hidden");
+}
+
+function refreshAllSuggestionLists() {
+    if (clientInput && timerClientSuggestions && !timerClientSuggestions.classList.contains("hidden")) {
+        renderSuggestionList(
+            timerClientSuggestions,
+            getClientSuggestions(clientInput.value),
+            (value) => applyClientSelection(value, clientInput, taskInput, timerTaskSuggestions)
+        );
+    }
+    if (taskInput && timerTaskSuggestions && !timerTaskSuggestions.classList.contains("hidden")) {
+        renderSuggestionList(
+            timerTaskSuggestions,
+            getTaskSuggestions(clientInput?.value, taskInput.value),
+            (value) => { taskInput.value = value; }
+        );
+    }
+    if (manualClientInput && manualClientSuggestions && !manualClientSuggestions.classList.contains("hidden")) {
+        renderSuggestionList(
+            manualClientSuggestions,
+            getClientSuggestions(manualClientInput.value),
+            (value) => applyClientSelection(value, manualClientInput, manualTaskInput, manualTaskSuggestions)
+        );
+    }
+    if (manualTaskInput && manualTaskSuggestions && !manualTaskSuggestions.classList.contains("hidden")) {
+        renderSuggestionList(
+            manualTaskSuggestions,
+            getTaskSuggestions(manualClientInput?.value, manualTaskInput.value),
+            (value) => { manualTaskInput.value = value; }
+        );
     }
 }
 
-bindClientTaskPair(clientInput, taskInput, timerTaskOptions);
-bindClientTaskPair(manualClientInput, manualTaskInput, manualTaskOptions);
+function attachMobileAutocomplete({ inputEl, listEl, getItems, onPick }) {
+    if (!inputEl || !listEl) return;
+    const show = () => renderSuggestionList(listEl, getItems(), (value) => {
+        inputEl.value = value;
+        if (onPick) onPick(value);
+    });
+    inputEl.addEventListener("focus", show);
+    inputEl.addEventListener("input", show);
+    inputEl.addEventListener("blur", () => {
+        setTimeout(() => listEl.classList.add("hidden"), 120);
+    });
+}
+
+attachMobileAutocomplete({
+    inputEl: clientInput,
+    listEl: timerClientSuggestions,
+    getItems: () => getClientSuggestions(clientInput?.value),
+    onPick: (clientVal) => applyClientSelection(clientVal, clientInput, taskInput, timerTaskSuggestions)
+});
+
+attachMobileAutocomplete({
+    inputEl: taskInput,
+    listEl: timerTaskSuggestions,
+    getItems: () => getTaskSuggestions(clientInput?.value, taskInput?.value)
+});
+
+attachMobileAutocomplete({
+    inputEl: manualClientInput,
+    listEl: manualClientSuggestions,
+    getItems: () => getClientSuggestions(manualClientInput?.value),
+    onPick: (clientVal) => applyClientSelection(clientVal, manualClientInput, manualTaskInput, manualTaskSuggestions)
+});
+
+attachMobileAutocomplete({
+    inputEl: manualTaskInput,
+    listEl: manualTaskSuggestions,
+    getItems: () => getTaskSuggestions(manualClientInput?.value, manualTaskInput?.value)
+});
 
 // ----- Account Management -----
 // Change Account Email

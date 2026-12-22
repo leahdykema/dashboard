@@ -37,7 +37,7 @@
                 <button type="submit" id="login-btn">Log In</button>
                 <button type="button" id="sign-up-btn">Sign Up</button>
             </div>
-            <p style="text-align: center; opacity: 70%;"><a href="privacy.html">Privacy Policy</a> <a href="updates.html">Version 3&#46;3&#46;0</a></p>
+            <p style="text-align: center; opacity: 70%;"><a href="privacy.html">Privacy Policy</a> <a href="updates.html">Version <span data-app-version></span></a></p>
         </form>
         <div id="dashboard-view" style="display: none;">
             <header>
@@ -54,20 +54,28 @@
                 <!-- Timer Form -->
                 <section id="timer-view" class="hidden">
                     <h2>Log Time</h2>
-                    <input type="text" id="client" list="timer-client-options" placeholder="Client Name" autocomplete="off">
-                    <datalist id="timer-client-options"></datalist>
-                    <input type="text" id="task" list="timer-task-options" placeholder="Task" autocomplete="off">
-                    <datalist id="timer-task-options"></datalist>
+                    <div class="suggestion-wrap">
+                        <input type="text" id="client" placeholder="Client Name">
+                        <ul id="timer-client-suggestions" class="suggestion-list hidden" role="listbox"></ul>
+                    </div>
+                    <div class="suggestion-wrap">
+                        <input type="text" id="task" placeholder="Task">
+                        <ul id="timer-task-suggestions" class="suggestion-list hidden" role="listbox"></ul>
+                    </div>
                     <button id="start-btn">Start Timer</button>
                     <button id="stop-btn">Stop &amp; Save</button>
                 </section>
                 <!-- Manual Timer Form -->
                 <section id="manual-timer-view" class="hidden">
                     <h2>Manual Entry</h2>
-                    <input type="text" id="manual-client" list="manual-client-options" placeholder="Client Name" autocomplete="off">
-                    <datalist id="manual-client-options"></datalist>
-                    <input type="text" id="manual-task" list="manual-task-options" placeholder="Task" autocomplete="off">
-                    <datalist id="manual-task-options"></datalist>
+                    <div class="suggestion-wrap">
+                        <input type="text" id="manual-client" placeholder="Client Name">
+                        <ul id="manual-client-suggestions" class="suggestion-list hidden" role="listbox"></ul>
+                    </div>
+                    <div class="suggestion-wrap">
+                        <input type="text" id="manual-task" placeholder="Task">
+                        <ul id="manual-task-suggestions" class="suggestion-list hidden" role="listbox"></ul>
+                    </div>
                     <input type="datetime-local" id="manual-start">
                     <input type="datetime-local" id="manual-stop">
                     <button type="button" id="manual-log-btn">Save Log</button>
@@ -117,7 +125,7 @@
                 <section id="account-view" class="hidden">
                     <h2>Account</h2>
                     <h3 style="text-align: center;">Current email&#58; <strong id="account-email"></strong></h3>
-                    <p style="text-align: center; opacity: 70%;"><a href="privacy.html">Privacy Policy</a> <a href="updates.html">Version 3&#46;3&#46;0</a></p>
+                    <p style="text-align: center; opacity: 70%;"><a href="privacy.html">Privacy Policy</a> <a href="updates.html">Version <span data-app-version></span></a></p>
                     <input type="email" id="new-email" placeholder="New email" autocomplete="email">
                     <input type="password" id="current-password" placeholder="Current password" autocomplete="current-password">
                     <p id="account-msg" style="text-align: center;"></p>

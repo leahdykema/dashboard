@@ -30,11 +30,25 @@
         background: rgba(255,255,255,0.6);
     }
 
+    .suggestion-list {
+        background: #fff;
+        border: 1px solid #cbd5e1;
+    }
+
+    .suggestion-item {
+        border-bottom: 1px solid #f1f5f9;
+    }
+
     @media (hover: hover) {
         button:hover,
         button:focus {
             background-color: #00a;
             transform: scale(1.1);
+        }
+
+        .suggestion-item:active,
+        .suggestion-item:hover {
+            background: #eff6ff;
         }
     }
 }
@@ -69,6 +83,15 @@
 
     #dashboard-view {
         background: rgba(255,255,255,0.06);
+    }
+
+    .suggestion-list {
+        background: #111;
+        border: 1px solid #333;
+    }
+
+    .suggestion-item {
+        border-bottom: 1px solid #333;
     }
 
     @media (hover: hover) {
@@ -230,6 +253,36 @@ aside select,
     padding: 5px;
     border-radius: 5px;
     box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
+}
+
+.suggestion-wrap {
+    position: relative;
+}
+
+.suggestion-list {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 100%;
+    z-index: 30;
+    margin: auto;
+    max-width: 200px;
+    padding: 0;
+    list-style: none;
+    border-radius: 8px;
+    max-height: 190px;
+    overflow-y: auto;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12);
+}
+
+.suggestion-item {
+    padding: 11px 12px;
+    font-size: 16px;
+    cursor: pointer;
+}
+
+.suggestion-item:last-child {
+    border-bottom: none;
 }
 
 @media (hover: hover) {
