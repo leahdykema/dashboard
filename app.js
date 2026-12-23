@@ -1,50 +1,48 @@
 // ----- Version and Timestamp Updates -----
-const APP_VERSION = "4.0.1";
+const APP_VERSION = "4.0.2";
 window.APP_VERSION = APP_VERSION;
-document.querySelectorAll("[data-app-version]").forEach((el) => { el.textContent = APP_VERSION; });
-
-async function checkForAppUpdate() {
-  try {
-    const res = await fetch(`./app.js?t=${Date.now()}`, { cache: "no-store" });
-    if (!res.ok) return;
-    const code = await res.text();
-    const match = code.match(/const APP_VERSION\s*=\s*["']([^"']+)["']/);
-    if (match && match[1] !== APP_VERSION) {
-      if (!localStorage.getItem("active_timer_start")) {
-        window.location.reload();
-      }
-    }
-  } catch (err) {
-    console.warn("Update check skipped:", err);
-  }
-}
-
-document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "visible") {
-    checkForAppUpdate();
-  }
+document.querySelectorAll("[data-app-version]").forEach((el) => {
+  el.textContent = APP_VERSION;
 });
 
 const stylesheet = document.getElementById("app-stylesheet");
 if (stylesheet) {
-  stylesheet.href = `./style.css?v=${APP_VERSION}`;
+  stylesheet.href = `./style.css?v=${encodeURIComponent(APP_VERSION)}`;
 }
 
+let isCheckingUpdate = false;
+
 async function checkForAppUpdate() {
+  if (isCheckingUpdate) return;
+  isCheckingUpdate = true;
   try {
-    const res = await fetch(`./app.js?t=${Date.now()}`, { cache: "no-store" });
+    const res = await fetch(`./app.js?t=${Date.now()}`, {
+      cache: "no-store",
+      headers: { "Cache-Control": "no-cache" },
+    });
     if (!res.ok) return;
+
     const code = await res.text();
     const match = code.match(/const APP_VERSION\s*=\s*["']([^"']+)["']/);
-    if (match && match[1] !== APP_VERSION) {
-      if (!localStorage.getItem("active_timer_start")) {
-        window.location.reload();
-      }
+    const remoteVersion = match?.[1];
+
+    if (
+      remoteVersion &&
+      remoteVersion !== APP_VERSION &&
+      sessionStorage.getItem("last_reloaded_version") !== remoteVersion &&
+      !localStorage.getItem("active_timer_start")
+    ) {
+      sessionStorage.setItem("last_reloaded_version", remoteVersion);
+      window.location.reload();
     }
   } catch (err) {
     console.warn("Update check skipped:", err);
+  } finally {
+    isCheckingUpdate = false;
   }
 }
+
+checkForAppUpdate();
 
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible") {

@@ -156,9 +156,8 @@
                 <button id="back-btn">Main Menu</button>
             </main>
         </div>
-        <!-- Developer file -->
-        <script type="module">inport('app.js?t=${Date.now()}');</script>
-        <!-- public file -->
-        <script type="module" src="app.js"></script>
+        <script type="module">
+            import(`./app.js?v=${Date.now()}`);
+        </script>
     </body>
 </html>
