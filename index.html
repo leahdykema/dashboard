@@ -21,7 +21,7 @@
                 display: none !important;
             }
         </style>
-        <link rel="stylesheet" href="style.css">
+        <link id="app-stylesheet" rel="stylesheet" href="style.css">
         <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
         <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     </head>
@@ -157,7 +157,7 @@
             </main>
         </div>
         <!-- Developer file -->
-        <script type="module" src="config.local.js"></script>
+        <script type="module">inport('app.js?t=${Date.now()}');</script>
         <!-- public file -->
         <script type="module" src="app.js"></script>
     </body>

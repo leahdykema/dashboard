@@ -1,6 +1,56 @@
-const APP_VERSION = "4.0.0";
+// ----- Version and Timestamp Updates -----
+const APP_VERSION = "4.0.1";
 window.APP_VERSION = APP_VERSION;
 document.querySelectorAll("[data-app-version]").forEach((el) => { el.textContent = APP_VERSION; });
+
+async function checkForAppUpdate() {
+  try {
+    const res = await fetch(`./app.js?t=${Date.now()}`, { cache: "no-store" });
+    if (!res.ok) return;
+    const code = await res.text();
+    const match = code.match(/const APP_VERSION\s*=\s*["']([^"']+)["']/);
+    if (match && match[1] !== APP_VERSION) {
+      if (!localStorage.getItem("active_timer_start")) {
+        window.location.reload();
+      }
+    }
+  } catch (err) {
+    console.warn("Update check skipped:", err);
+  }
+}
+
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") {
+    checkForAppUpdate();
+  }
+});
+
+const stylesheet = document.getElementById("app-stylesheet");
+if (stylesheet) {
+  stylesheet.href = `./style.css?v=${APP_VERSION}`;
+}
+
+async function checkForAppUpdate() {
+  try {
+    const res = await fetch(`./app.js?t=${Date.now()}`, { cache: "no-store" });
+    if (!res.ok) return;
+    const code = await res.text();
+    const match = code.match(/const APP_VERSION\s*=\s*["']([^"']+)["']/);
+    if (match && match[1] !== APP_VERSION) {
+      if (!localStorage.getItem("active_timer_start")) {
+        window.location.reload();
+      }
+    }
+  } catch (err) {
+    console.warn("Update check skipped:", err);
+  }
+}
+
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") {
+    checkForAppUpdate();
+  }
+});
 
 // Import Firebase SDKs directly from CDN
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
