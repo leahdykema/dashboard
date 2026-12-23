@@ -1,4 +1,4 @@
-const APP_VERSION = "3.3.1";
+const APP_VERSION = "4.0.0";
 window.APP_VERSION = APP_VERSION;
 document.querySelectorAll("[data-app-version]").forEach((el) => { el.textContent = APP_VERSION; });
 
@@ -21,6 +21,7 @@ import {
     doc,
     setDoc,
     updateDoc,
+    deleteDoc,
     arrayUnion,
     getDocs,
     query,
@@ -65,8 +66,16 @@ const manualStop = document.getElementById("manual-stop");
 const timerBtn = document.getElementById("timer-btn");
 const manualTimerBtn = document.getElementById("manual-timer-btn");
 const logsBtn = document.getElementById("logs-btn");
+const manageLogsBtn = document.getElementById("manage-logs-btn");
 const accountBtn = document.getElementById("account-btn");
 const backBtn = document.getElementById("back-btn");
+const manageLogsView = document.getElementById("manage-logs-view");
+const manageStatus = document.getElementById("manage-status");
+const manageClientSelect = document.getElementById("manage-client-select");
+const manageTaskSelect = document.getElementById("manage-task-select");
+const deleteTaskBtn = document.getElementById("delete-task-btn");
+const deleteClientBtn = document.getElementById("delete-client-btn");
+const manageEntriesContainer = document.getElementById("manage-entries-container");
 const clientInput = document.getElementById("client");
 const manualClientInput = document.getElementById("manual-client");
 const taskInput = document.getElementById("task");
@@ -75,10 +84,6 @@ const logsList = document.getElementById("logs-list");
 const clientSelect = document.getElementById("client-select");
 const taskSelect = document.getElementById("task-select");
 const logsDisplayContainer = document.getElementById("logs-display-container");
-const timerClientOptions = document.getElementById("timer-client-options");
-const manualClientOptions = document.getElementById("manual-client-options");
-const timerTaskOptions = document.getElementById("timer-task-options");
-const manualTaskOptions = document.getElementById("manual-task-options");
 const timerClientSuggestions = document.getElementById("timer-client-suggestions");
 const timerTaskSuggestions = document.getElementById("timer-task-suggestions");
 const manualClientSuggestions = document.getElementById("manual-client-suggestions");
@@ -125,6 +130,7 @@ onAuthStateChanged(auth, (user) => {
         if (loginView) loginView.style.display = "none";
         if (dashboardView) dashboardView.style.display = "block";
         if (logsView) logsView.classList.add("hidden");
+        if (manageLogsView) manageLogsView.classList.add("hidden");
         if (pdfConfigPanel) pdfConfigPanel.classList.add("hidden");
         if (accountView) accountView.classList.add("hidden");
         backBtn.classList.add("hidden");
@@ -193,7 +199,6 @@ if (logoutBtn) {
 }
 
 // Forgot password
-// Shows on the login screen if the button can't be found
 if (!forgotBtn && authError) {
     authError.textContent = 'Forgot password button not found. Its id in index.html must be exactly "forgot-btn".';
 }
@@ -353,6 +358,7 @@ timerBtn.addEventListener("click", async () => {
     timerView.classList.remove("hidden");
     manualTimerView.classList.add("hidden");
     logsView.classList.add("hidden");
+    manageLogsView.classList.add("hidden");
     accountView.classList.add("hidden");
     backBtn.classList.remove("hidden");
     syncClientTaskSuggestions();
@@ -363,6 +369,7 @@ manualTimerBtn.addEventListener("click", async () => {
     timerView.classList.add("hidden");
     manualTimerView.classList.remove("hidden");
     logsView.classList.add("hidden");
+    manageLogsView.classList.add("hidden");
     accountView.classList.add("hidden");
     backBtn.classList.remove("hidden");
     syncClientTaskSuggestions();
@@ -373,10 +380,25 @@ logsBtn.addEventListener("click", async () => {
     timerView.classList.add("hidden");
     manualTimerView.classList.add("hidden");
     logsView.classList.remove("hidden");
+    manageLogsView.classList.add("hidden");
     accountView.classList.add("hidden");
     exportPdfSetupBtn.classList.add("hidden");
     backBtn.classList.remove("hidden");
     await fetchAndPopulateClients();
+});
+
+manageLogsBtn?.addEventListener("click", async () => {
+    mainView.classList.add("hidden");
+    timerView.classList.add("hidden");
+    manualTimerView.classList.add("hidden");
+    logsView.classList.add("hidden");
+    manageLogsView.classList.remove("hidden");
+    deleteClientBtn.classList.add("hidden");
+    deleteTaskBtn.classList.add("hidden");
+    accountView.classList.add("hidden");
+    backBtn.classList.remove("hidden");
+    syncClientTaskSuggestions();
+    await loadManageSelectors();
 });
 
 accountBtn.addEventListener("click", () => {
@@ -389,6 +411,7 @@ accountBtn.addEventListener("click", () => {
     timerView.classList.add("hidden");
     manualTimerView.classList.add("hidden");
     logsView.classList.add("hidden");
+    manageLogsView.classList.add("hidden");
     accountView.classList.remove("hidden");
     backBtn.classList.remove("hidden");
 });
@@ -396,6 +419,7 @@ accountBtn.addEventListener("click", () => {
 backBtn.addEventListener("click", () => {
     mainView.classList.remove("hidden");
     logsView.classList.add("hidden");
+    manageLogsView.classList.add("hidden");
     accountView.classList.add("hidden");
     timerView.classList.add("hidden");
     manualTimerView.classList.add("hidden");
@@ -571,14 +595,12 @@ async function fetchAndPopulateClients() {
         return;
     }
     try {
-        // Directly query the user's clients subcollection
         const clientsRef = collection(db, "users", user.uid, "clients");
         const clientsSnapshot = await getDocs(clientsRef);
         if (clientsSnapshot.empty) {
             logsDisplayContainer.innerHTML = '<p style="color: red;">0 task logs found for your account.</p>';
             return;
         }
-        // Loop through each client document found under this user
         for (const clientDoc of clientsSnapshot.docs) {
             const clientName = clientDoc.id;
             const tasksRef = collection(db, "users", user.uid, "clients", clientName, "task");
@@ -836,6 +858,164 @@ attachMobileAutocomplete({
     inputEl: manualTaskInput,
     listEl: manualTaskSuggestions,
     getItems: () => getTaskSuggestions(manualClientInput?.value, manualTaskInput?.value)
+});
+
+// ----- Manage Logs -----
+function toMillis(val) {
+    if (!val) return NaN;
+    if (typeof val.toMillis === "function") return val.toMillis();
+    if (typeof val.seconds === "number") return val.seconds * 1000;
+    return new Date(val).getTime();
+}
+
+function entryMatches(a, b) {
+    if (a.id && b.id) return a.id === b.id;
+    return (
+        toMillis(a.startTime) === toMillis(b.startTime) &&
+        toMillis(a.endTime) === toMillis(b.endTime) &&
+        Number(a.durationMinutes) === Number(b.durationMinutes)
+    );
+}
+
+function syncManageButtons() {
+    const hasClient = Boolean(manageClientSelect?.value);
+    const hasTask = Boolean(manageTaskSelect?.value);
+    if (deleteClientBtn) {
+        deleteClientBtn.classList.toggle("hidden", !hasClient);
+        deleteClientBtn.disabled = !hasClient;
+    }
+    if (deleteTaskBtn) {
+        deleteTaskBtn.classList.toggle("hidden", !hasClient || !hasTask);
+        deleteTaskBtn.disabled = !hasClient || !hasTask;
+    }
+}
+
+async function loadManageSelectors(preferredClient = "", preferredTask = "") {
+    await syncClientTaskSuggestions();
+    if (!manageClientSelect || !manageTaskSelect) return;
+    manageClientSelect.innerHTML = '<option value="">-- Choose a Client --</option>';
+    manageTaskSelect.innerHTML = '<option value="">-- Choose a Task --</option>';
+    manageTaskSelect.disabled = true;
+    if (manageEntriesContainer) manageEntriesContainer.innerHTML = "";
+    const clients = Object.keys(cachedClientsData).sort((a, b) => a.localeCompare(b));
+    clients.forEach((name) => {
+        const opt = document.createElement("option");
+        opt.value = name;
+        opt.textContent = name;
+        manageClientSelect.appendChild(opt);
+    });
+
+    if (manageStatus) {
+        manageStatus.textContent = clients.length ? "" : "No client records found.";
+    }
+
+    if (preferredClient && cachedClientsData[preferredClient]) {
+        manageClientSelect.value = preferredClient;
+        populateManageTasks(preferredClient, preferredTask);
+    }
+    syncManageButtons();
+}
+
+function populateManageTasks(clientName, preferredTask = "") {
+    manageTaskSelect.innerHTML = '<option value="">-- Choose a Task --</option>';
+    if (manageEntriesContainer) manageEntriesContainer.innerHTML = "";
+    if (!clientName || !cachedClientsData[clientName]) {
+        manageTaskSelect.disabled = true;
+        syncManageButtons();
+        return;
+    }
+    const tasks = Object.keys(cachedClientsData[clientName]).sort((a, b) => a.localeCompare(b));
+    tasks.forEach((taskName) => {
+        const opt = document.createElement("option");
+        opt.value = taskName;
+        opt.textContent = taskName;
+        manageTaskSelect.appendChild(opt);
+    });
+    manageTaskSelect.disabled = false;
+    if (preferredTask && cachedClientsData[clientName][preferredTask]) {
+        manageTaskSelect.value = preferredTask;
+        renderManageEntries(clientName, preferredTask);
+    }
+    syncManageButtons();
+}
+
+function renderManageEntries(clientName, taskName) {
+    if (!manageEntriesContainer) return;
+    const entries = [...(cachedClientsData[clientName]?.[taskName]?.entries || [])].sort(
+        (a, b) => toMillis(b.startTime) - toMillis(a.startTime)
+    );
+    if (!entries.length) {
+        manageEntriesContainer.innerHTML = "<p>No entries in this task.</p>";
+        return;
+    }
+    let html = `<table border="1" cellpadding="8" cellspacing="0" style="width:100%;border-collapse:collapse;"><thead><tr><th>Duration</th><th>Start</th><th>End</th><th>Delete</th></tr></thead><tbody>`;
+    entries.forEach((entry, idx) => {
+        const startText = Number.isNaN(toMillis(entry.startTime)) ? "N/A" : new Date(toMillis(entry.startTime)).toLocaleString();
+        const endText = Number.isNaN(toMillis(entry.endTime)) ? "N/A" : new Date(toMillis(entry.endTime)).toLocaleString();
+        html += `<tr><td>${entry.durationMinutes} mins</td><td>${startText}</td><td>${endText}</td><td><button type="button" data-idx="${idx}" style="margin: 1em auto; display: block; font-size: 1em; padding: 5px; border-radius: 5px; box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);">Delete</button></td></tr>`;
+    });
+    html += "</tbody></table>";
+    manageEntriesContainer.innerHTML = html;
+    manageEntriesContainer.querySelectorAll("button[data-idx]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+            const target = entries[Number(btn.dataset.idx)];
+            if (!target || !confirm("Delete this log entry?")) return;
+            const user = auth.currentUser;
+            if (!user) return;
+            const current = cachedClientsData[clientName]?.[taskName]?.entries || [];
+            const remaining = current.filter((item) => !entryMatches(item, target));
+            const taskRef = doc(db, "users", user.uid, "clients", clientName, "task", taskName);
+            if (remaining.length > 0) {
+                await updateDoc(taskRef, { entries: remaining, lastUpdated: serverTimestamp() });
+                await loadManageSelectors(clientName, taskName);
+            } else {
+                await deleteTaskCascade(clientName, taskName);
+            }
+        });
+    });
+}
+
+async function deleteTaskCascade(clientName, taskName) {
+    const user = auth.currentUser;
+    if (!user || !clientName || !taskName) return;
+    await deleteDoc(doc(db, "users", user.uid, "clients", clientName, "task", taskName));
+    const remainingTasks = await getDocs(collection(db, "users", user.uid, "clients", clientName, "task"));
+    if (remainingTasks.empty) {
+        await deleteDoc(doc(db, "users", user.uid, "clients", clientName));
+        await loadManageSelectors();
+    } else {
+        await loadManageSelectors(clientName, "");
+    }
+}
+
+manageClientSelect?.addEventListener("change", () => populateManageTasks(manageClientSelect.value));
+manageTaskSelect?.addEventListener("change", () => {
+    syncManageButtons();
+    if (manageClientSelect.value && manageTaskSelect.value) {
+        renderManageEntries(manageClientSelect.value, manageTaskSelect.value);
+    } else if (manageEntriesContainer) {
+        manageEntriesContainer.innerHTML = "";
+    }
+});
+
+deleteTaskBtn?.addEventListener("click", async () => {
+    const clientName = manageClientSelect.value;
+    const taskName = manageTaskSelect.value;
+    if (!clientName || !taskName) return;
+    if (!confirm(`Delete task "${taskName}" and all of its logs for ${clientName}?`)) return;
+    await deleteTaskCascade(clientName, taskName);
+});
+
+deleteClientBtn?.addEventListener("click", async () => {
+    const clientName = manageClientSelect.value;
+    const user = auth.currentUser;
+    if (!clientName || !user) return;
+    if (!confirm(`Delete client "${clientName}" and ALL tasks/logs under it?`)) return;
+
+    const tasksSnap = await getDocs(collection(db, "users", user.uid, "clients", clientName, "task"));
+    await Promise.all(tasksSnap.docs.map((d) => deleteDoc(d.ref)));
+    await deleteDoc(doc(db, "users", user.uid, "clients", clientName));
+    await loadManageSelectors();
 });
 
 // ----- Account Management -----

@@ -49,6 +49,7 @@
                     <button id="timer-btn">Timer</button>
                     <button id="manual-timer-btn">Manual Timer</button>
                     <button id="logs-btn">View Logs</button>
+                    <button id="manage-logs-btn">Manage Logs</button>
                     <button id="account-btn">Manage Account</button>
                 </section>
                 <!-- Timer Form -->
@@ -80,7 +81,7 @@
                     <input type="datetime-local" id="manual-stop">
                     <button type="button" id="manual-log-btn">Save Log</button>
                 </section>
-                <!-- Client Logs -->
+                <!-- View Client Logs -->
                 <section id="logs-view" class="hidden">
                     <h2>Clients</h2>
                     <!-- Sidebar: Selectors -->
@@ -120,6 +121,25 @@
                         <button id="cancel-export-btn">Cancel</button>
                     </div>
                     <button id="export-btn">Export</button>
+                </section>
+                <!-- Manage Client Logs -->
+                <section id="manage-logs-view" class="hidden">
+                    <h2>Manage Logs</h2>
+                    <p id="manage-status"></p>
+                    <!-- Sidebar: Selectors -->
+                    <aside>
+                        <label for="manage-client-select"><strong>Client:</strong></label>
+                        <select id="manage-client-select">
+                            <option value="">-- Choose a Client --</option>
+                        </select>
+                        <label for="manage-task-select"><strong>Task:</strong></label>
+                        <select id="manage-task-select" disabled>
+                            <option value="">-- Choose a Task --</option>
+                        </select>
+                    </aside>
+                    <button type="button" id="delete-client-btn" disabled>Delete Entire Client</button>
+                    <button type="button" id="delete-task-btn" disabled>Delete Entire Task</button>
+                    <div id="manage-entries-container"></div>
                 </section>
                 <!-- Account -->
                 <section id="account-view" class="hidden">
